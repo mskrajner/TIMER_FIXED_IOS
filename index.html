@@ -10,16 +10,18 @@
     body {
       font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
       margin: 0; padding: 24px; background: var(--bg); color: #111; line-height: 1.35;
+      -webkit-text-size-adjust: 100%;
     }
     h1 { margin: 0 0 12px; font-size: 22px; }
     .controls {
-      display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
+      display: grid; grid-template-columns: auto 1fr; gap: 10px; align-items: center;
       background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 12px;
     }
     .controls label { font-weight: 600; }
     select { padding: 6px 10px; border-radius: 8px; border: 1px solid var(--border); background: #fff; }
-    #global-timer { font-weight: 700; padding: 6px 10px; background:#f2f2f2; border-radius: 8px; }
-    .spacer { flex: 1; }
+    #global-timer { justify-self: end; font-weight: 700; padding: 6px 10px; background:#f2f2f2; border-radius: 8px; }
+    .hint { color: var(--muted); font-size: 13px; margin: 8px 0 0; }
+
     .btn {
       border: 0; padding: 8px 14px; border-radius: 10px; cursor: pointer; font-weight: 600;
       transition: transform .02s ease-in-out, box-shadow .15s ease;
@@ -29,29 +31,57 @@
     .btn-start { background: var(--accent); color: #fff; }
     .btn-stop  { background: var(--danger); color: #fff; }
     .btn-reset { background: #9e9e9e; color: #fff; }
+
+    /* === TIMER GRID === */
     .timer-grid {
-      display: grid; grid-template-columns: repeat(auto-fit, minmax(180px,1fr)); gap: 14px; margin-top: 16px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 14px;
+      margin-top: 16px;
     }
     .timer-box {
       background: var(--card); border: 1px solid var(--border); padding: 14px; border-radius: 14px;
       box-shadow: 0 2px 6px rgba(0,0,0,.05);
     }
-    .timer-box.active { outline: 3px solid var(--accent); }
+    .timer-box.active { outline: 3px solid var(--accent); outline-offset: 0; }
     .timer-box h3 { margin: 0 0 8px; font-size: 15px; }
     .time { font-size: 22px; font-variant-numeric: tabular-nums; }
+
+    /* === ACTION BUTTONS UNDER BOXES === */
+    .actions {
+      display: flex; gap: 10px; flex-wrap: wrap; justify-content: center;
+      margin: 12px 0 0;
+    }
+
+    /* === MATRIX & SUMMARY === */
     .matrix {
-      margin-top: 22px; background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 10px;
+      margin-top: 16px; background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 10px;
     }
     .matrix table { width: 100%; border-collapse: collapse; }
     .matrix td { padding: 10px; border-top: 1px solid var(--border); vertical-align: top; }
     .matrix tr:first-child td { border-top: 0; }
+
     .summary {
-      margin-top: 22px; background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 12px; display: none;
+      margin-top: 16px; background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 12px; display: none;
     }
     .summary-table { width: 100%; border-collapse: collapse; }
     .summary-table th, .summary-table td { border: 1px solid var(--border); padding: 8px; text-align: center; }
     .summary-table th { background: #f3f3f3; }
-    .hint { color: var(--muted); font-size: 13px; margin-top: 6px; }
+
+    /* === MOBILE: FORCE 2×2 GRID & SHRINK CONTENT === */
+    @media (max-width: 620px) {
+      .controls { grid-template-columns: 1fr; }
+      #global-timer { justify-self: start; }
+      .timer-grid {
+        grid-template-columns: repeat(2, 1fr);   /* <- force 2 columns */
+        gap: 10px;
+      }
+      .timer-box { padding: 10px; border-radius: 12px; }
+      .timer-box h3 { font-size: 13px; }
+      .time { font-size: 18px; }
+      .timer-box .btn { padding: 6px 10px; font-size: 14px; width: 100%; }
+    }
+
     @media (prefers-color-scheme: dark) {
       :root { --bg:#0b0c0f; --card:#151821; --muted:#aaa; --accent:#4fb86d; --danger:#ff5b57; --border:#1f2330; }
       body { color:#eaeef7; }
@@ -61,27 +91,35 @@
 </head>
 <body>
   <h1>MPES Timer</h1>
-  <div class="controls">
-    <label for="duration">Duration:</label>
-    <select id="duration" aria-label="Timer duration">
-      <option value="60">1 Minute</option>
-      <option value="120" selected>2 Minutes</option>
-      <option value="180">3 Minutes</option>
-      <option value="240">4 Minutes</option>
-      <option value="300">5 Minutes</option>
-    </select>
 
+  <!-- Top controls (duration + live global timer) -->
+  <div class="controls">
+    <div>
+      <label for="duration">Duration:</label>
+      <select id="duration" aria-label="Timer duration">
+        <option value="60">1 Minute</option>
+        <option value="120" selected>2 Minutes</option>
+        <option value="180">3 Minutes</option>
+        <option value="240">4 Minutes</option>
+        <option value="300">5 Minutes</option>
+      </select>
+    </div>
     <div id="global-timer" aria-live="polite">Global Timer: 0.00s</div>
-    <div class="spacer"></div>
-    <button class="btn btn-stop" id="btn-done">DONE</button>
-    <button class="btn btn-reset" id="btn-reset" title="Reset all timers and answers">RESET</button>
   </div>
   <div class="hint">Accurate on iOS/Mac: measures real elapsed time (no fixed setInterval increments).</div>
 
+  <!-- 2×2 (on mobile) timer boxes -->
   <div class="timer-grid" id="timer-grid">
-    <!-- Boxes will be injected by JS -->
+    <!-- Boxes injected by JS -->
   </div>
 
+  <!-- DONE / RESET moved under the boxes -->
+  <div class="actions">
+    <button class="btn btn-stop" id="btn-done">DONE</button>
+    <button class="btn btn-reset" id="btn-reset" title="Reset all timers and answers">RESET</button>
+  </div>
+
+  <!-- Matrix -->
   <div class="matrix" aria-labelledby="beh-matrix">
     <h3 id="beh-matrix" style="margin:6px 8px 10px;">Behavior/Observation Matrix</h3>
     <table>
@@ -128,6 +166,7 @@
     </table>
   </div>
 
+  <!-- Summary -->
   <div class="summary" id="summary">
     <h2 style="margin:6px 0 10px;">Summary</h2>
     <table class="summary-table" aria-describedby="summary-desc">
@@ -152,10 +191,9 @@
     // ===== Utility =====
     const nowSec = () => performance.now() / 1000;
     const getElapsed = (t) => t.start == null ? t.accum : t.accum + (nowSec() - t.start);
+    const formatSec = (s) => (Math.floor(s * 100) / 100).toFixed(2) + "s";
 
-    function formatSec(s) { return (Math.floor(s * 100) / 100).toFixed(2) + "s"; }
-
-    // ===== UI Build =====
+    // ===== Build timer boxes =====
     const grid = document.getElementById("timer-grid");
     CATEGORY_LABELS.forEach((label, i) => {
       const box = document.createElement("div");
@@ -307,26 +345,18 @@
     }
 
     // ===== Event Wiring =====
-    // Start buttons (event delegation)
     grid.addEventListener("click", (e) => {
       const btn = e.target.closest("button[data-action='start']");
       if (!btn) return;
       const idx = parseInt(btn.getAttribute("data-index"), 10);
       if (!Number.isFinite(idx)) return;
-      showSummaryIfVisible(false);
+      // Hide summary if they start timing again
+      if (summaryEl.style.display !== "none") summaryEl.style.display = "none";
       startCategory(idx);
     });
 
     btnDone.addEventListener("click", showSummary);
     btnReset.addEventListener("click", hardReset);
-
-    // If tab visibility changes, no special handling needed:
-    // elapsed is computed from timestamps and will be accurate when we repaint.
-
-    // Helper to hide summary if user restarts timing
-    function showSummaryIfVisible(hide = true) {
-      if (hide && summaryEl.style.display !== "none") summaryEl.style.display = "none";
-    }
 
     // Initial paint
     updateDisplay();
